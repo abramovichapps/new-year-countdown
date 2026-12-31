@@ -387,6 +387,7 @@ const STATIONS=[
   {name:'Disco Magic: Новогоднее',urls:['https://radio.discomagic.ru/mood-novogodnee']},
   {name:'Classic FM Christmas',urls:['https://media-ssl.musicradio.com/ClassicFMXmasMP3']},
 ];
+if(location.protocol!=='file:')STATIONS.shift(); // SomaFM не отдаёт поток чужим сайтам, только локальному файлу
 STATIONS.forEach((s,i)=>$('station').add(new Option(s.name,i)));
 const snd={
   ctx:null,out:null,show:null,noise:null,on:false,radio:null,list:[],idx:0,seen:0,seenAt:0,box:0,duckUntil:0,lastCrack:0,retryAt:0,
@@ -433,7 +434,7 @@ const snd={
   tick(rem,dt){
     const quiet=rem<=FINAL+1.5&&rem>0||performance.now()<this.duckUntil;duck+=((quiet?0:1)-duck)*Math.min(1,dt*2.2);
     if(!this.on)return;const a=this.radio,now=performance.now();
-    if(a){a.volume=clamp($('vol').value*duck,0,1);if(a.currentTime!==this.seen){this.seen=a.currentTime;this.seenAt=now}else if(now-this.seenAt>12000)this.next()}
+    if(a){a.volume=clamp($('vol').value*duck,0,1);if(a.currentTime!==this.seen){this.seen=a.currentTime;this.seenAt=now}else if(now-this.seenAt>(this.seen?12000:8000))this.next()}
     else{if(now>this.retryAt&&!quiet){this.idx=0;this.tune()}else if(!quiet&&this.live())this.musicbox()}
   },
   /* запасная мелодия Jingle Bells (народное достояние, 1857) */
