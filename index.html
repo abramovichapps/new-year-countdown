@@ -70,7 +70,12 @@ body.idle #note{opacity:0}
 #greet h2{font-size:13vw;padding:0}#greet h3{max-width:94vw}#greet p{font-size:18px}
 #bar{width:min(94vw,440px);flex-wrap:wrap;justify-content:center;border-radius:26px;gap:8px}#bar button,#bar select{font-size:14px;padding:9px 12px}#play{min-width:0}#station{max-width:52vw;text-overflow:ellipsis}
 #note{bottom:calc(3vh + 116px)}}
-body.lite #aurora{filter:none;mix-blend-mode:normal}body.lite .unit{-webkit-backdrop-filter:none;backdrop-filter:none;background:#1b3568d9;box-shadow:none}
+body.lite #aurora{filter:none;mix-blend-mode:normal;will-change:transform,opacity;animation:drift 16s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translateX(-2%);opacity:.65}to{transform:translateX(2%);opacity:1}}
+.snow{position:absolute;left:0;right:0;top:-100vh;height:200vh;background-size:100vh 100vh;will-change:transform;animation:snow 14s linear infinite}.snow+.snow{animation-duration:24s;opacity:.6}
+@keyframes snow{to{transform:translateY(100vh)}}
+body.lite:not(.final):not(.party) #fire{display:none}body.lite .unit b.tick{animation:none}
+body.lite .unit{-webkit-backdrop-filter:none;backdrop-filter:none;background:#1b3568d9;box-shadow:none}
 body.lite .gold{filter:none}body.lite #play{animation:none}body.lite.party #greet h2{animation:rise 1.6s 3.8s cubic-bezier(.2,.8,.2,1) forwards}
 @media(prefers-reduced-motion:reduce){.unit b.tick,body.waiting #play{animation:none}}
 </style>
@@ -117,8 +122,14 @@ const body=document.body, calm=matchMedia('(prefers-reduced-motion:reduce)').mat
 
 /* ───────── Облегчённый режим: телевизоры и слабые устройства (или ?lite в адресе) ───────── */
 const TV=/Tizen|SMART-?TV|Web0S|NetCast|BRAVIA|Android TV|GoogleTV|HbbTV|VIDAA|AFT[A-Z]/i.test(navigator.userAgent)||/[?&]lite/.test(location.search);
-let lite=false,slow=0;
-function goLite(){lite=true;body.classList.add('lite');flakes.length=70;if(W)scene()}
+let lite=false,slow=0,auroraAt=-1e9;
+function goLite(){lite=true;body.classList.add('lite');flakes.length=0;smoke=[];
+  for(const n of[34,60]){                    // снег двигает видеочип, а не скрипт
+    const c=document.createElement('canvas');c.width=c.height=720;const g=c.getContext('2d');
+    for(let i=0;i<n;i++){const q=n<50?R(6,3):R(3.5,1.5);dot(g,FLAKE,R(710,10),R(710,10),q,R(.95,.5))}
+    const d=document.createElement('div');d.className='snow';d.style.backgroundImage=`url(${c.toDataURL()})`;$('stage').appendChild(d);
+  }
+  if(W)scene()}
 
 /* ───────── Время ───────── */
 const FINAL=20;                                   // длина финального шоу, секунд
@@ -226,7 +237,7 @@ function bigTree(g,x,y,h){                  // главная ель: хвоя �
 }
 function scene(){
   W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);
-  const q=Math.min(1,960/W),res=lite?{sky:1,land:1,fire:q,front:q}:{sky:DPR,land:DPR,fire:1,front:Math.min(DPR,1.5)};
+  auroraAt=-1e9;const q=Math.min(1,800/W),res=lite?{sky:1,land:1,fire:q,front:q}:{sky:DPR,land:DPR,fire:1,front:Math.min(DPR,1.5)};
   for(const k in res){const c=C[k].canvas;c.width=W*res[k];c.height=H*res[k];C[k].setTransform(res[k],0,0,res[k],0,0)}
   C.aurora.canvas.width=240;C.aurora.canvas.height=130;lights=[];
   let g=C.sky,l=g.createLinearGradient(0,0,0,H);
@@ -331,12 +342,12 @@ function drawAurora(T,e){
     g.globalAlpha=clamp((.17+.15*Math.sin(u*23+T*.7+j*3)+.13*Math.sin(u*5-T*.21+j))*e,0,1);g.drawImage(strip[j],x,y-h,2,h);
   }
 }
-let prev=performance.now(),duck=1,auroraAt=-1e9;
+let prev=performance.now(),duck=1;
 function frame(now){
   requestAnimationFrame(frame);
-  const gap=now-prev;if(lite&&gap<38)return;                 // на ТВ хватает 25 кадров: процессор нужен звуку
+  const gap=now-prev;if(lite&&gap<(phase==='count'?190:38))return;                 // на ТВ хватает 25 кадров: процессор нужен звуку
   if(!lite&&gap<500){slow=Math.max(0,slow+(gap>30?gap:-gap*2));if(slow>4000)goLite()} // устройство не успевает — упрощаем картинку
-  const dt=Math.min(lite?.12:.05,gap/1000),T=now/1000;prev=now;
+  const dt=Math.min(lite?.2:.05,gap/1000),T=now/1000;prev=now;
   if(rehearsing&&(realRemain()<45&&realRemain()>-5||phase==='party'&&partyT>50))rehearse(false); // не проспать настоящую полночь
   const rem=remain(),want=rem>FINAL?'count':rem>0?'final':'party';
   if(want!==phase)setPhase(want);
@@ -347,7 +358,7 @@ function frame(now){
   if(phase==='party'){partyT+=dt;if(formed&&partyT>3.4){formed=0;scatter()}
     nextShot-=dt;if(nextShot<0){launch(R(1.2,.8));nextShot=partyT<60?R(.42,.12):R(1.3,.45)}}
   $('reh').hidden=!rehearsing&&(realRemain()<90);
-  snd.tick(rem,dt);if(!lite||now-auroraAt>400){auroraAt=now;drawAurora(T,1+k*1.6+(phase==='party'?.6:0))}
+  snd.tick(rem,dt);if(!lite||now-auroraAt>(phase==='count'?1e9:1000)){auroraAt=now;drawAurora(T,1+k*1.6+(phase==='party'?.6:0))}
 
   /* салют */
   let g=C.fire;g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,W,H);g.globalCompositeOperation='lighter';
@@ -361,7 +372,7 @@ function frame(now){
 
   /* передний план */
   g=C.front;g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,W,H);
-  if(smokeAt){if(R()<dt*5)smoke.push({x:smokeAt.x,y:smokeAt.y,t:0});
+  if(smokeAt&&!lite){if(R()<dt*5)smoke.push({x:smokeAt.x,y:smokeAt.y,t:0});
     smoke=smoke.filter(s=>{s.t+=dt;s.y-=dt*20;s.x+=dt*(7+Math.sin(T+s.t)*5);dot(g,PUFF,s.x,s.y,7+s.t*8,.4*(1-s.t/5));return s.t<5})}
   g.globalCompositeOperation='lighter';
   const party=phase==='party'||k>0;
@@ -440,8 +451,12 @@ const snd={
   start(){this.init();this.on=true;const i=+$('station').value;this.list=[...STATIONS.slice(i),...STATIONS.slice(0,i)].flatMap(s=>s.urls.map(u=>({u,n:s.name})));this.idx=0;this.tune()},
   tune(){this.kill();const s=this.list[this.idx];if(!s){this.retryAt=performance.now()+45000;note('Радио недоступно, играет музыкальная шкатулка');return}
     const a=this.radio=new Audio();a.preload='none';a.volume=0;a.src=s.u;this.seen=0;this.seenAt=performance.now();note('Подключаю радио…');
-    a.onplaying=()=>{if(a!==this.radio)return;note('Играет: '+s.n);if(this.box&&phase==='count')this.stopShow()};a.onerror=()=>a===this.radio&&this.next();
+    a.onwaiting=()=>{if(a===this.radio&&lite&&a.held&&performance.now()-a.held>45000)this.hold(a,7000)};
+    a.onplaying=()=>{if(a!==this.radio)return;if(lite&&!a.held){this.hold(a,7000);return}note('Играет: '+s.n);if(this.box&&phase==='count')this.stopShow()};a.onerror=()=>a===this.radio&&this.next();
     a.play().catch(e=>{if(a===this.radio&&e.name==='NotAllowedError'){this.stop()}})},
+  /* на ТВ копим запас звука: одна пауза вместо множества заиканий */
+  hold(a,ms){a.held=performance.now()+ms;a.pause();note('Набираю запас музыки…');
+    setTimeout(()=>{if(a===this.radio){this.seenAt=performance.now();a.play().catch(()=>a===this.radio&&this.next())}},ms)},
   next(){this.idx++;this.tune()},
   kill(){const a=this.radio;this.radio=null;if(a){a.pause();a.removeAttribute('src');a.load()}},
   stop(){this.on=false;this.kill();this.stopShow();note('');ui()},
