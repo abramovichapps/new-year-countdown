@@ -383,11 +383,15 @@ function frame(now){
 
 /* ───────── Звук ───────── */
 const STATIONS=[
-  {name:'SomaFM Christmas Lounge',urls:['https://ice4.somafm.com/christmas-256-mp3','https://ice2.somafm.com/christmas-128-mp3','https://ice6.somafm.com/christmas-128-mp3']},
-  {name:'Disco Magic: Новогоднее',urls:['https://radio.discomagic.ru/mood-novogodnee']},
-  {name:'Classic FM Christmas',urls:['https://media-ssl.musicradio.com/ClassicFMXmasMP3']},
+  {name:'Record: Русская зима',urls:['https://radiorecord.hostingradio.ru/ruszima96.aacp']},
+  {name:'Новогоднее радио',urls:['https://s3.radiostreams.ru/novogodneeradio']},
+  {name:'Record: Christmas',urls:['https://radiorecord.hostingradio.ru/christmas96.aacp']},
+  {name:'Relax FM: Christmas',urls:['https://pub0101.101.ru/stream/trust/mp3/128/258']},
+  {name:'Русское Радио',urls:['https://rusradio.hostingradio.ru/rusradio96.aacp']},
+  {name:'Ретро FM: Вечеринка',urls:['https://hls-01-retro-vecherinka.emgsound.ru/20/playlist.m3u8']},
 ];
-if(location.protocol!=='file:')STATIONS.shift(); // SomaFM не отдаёт поток чужим сайтам, только локальному файлу
+// SomaFM не отдаёт поток чужим сайтам, только локальному файлу
+if(location.protocol==='file:')STATIONS.push({name:'SomaFM Christmas Lounge',urls:['https://ice4.somafm.com/christmas-256-mp3','https://ice2.somafm.com/christmas-128-mp3','https://ice6.somafm.com/christmas-128-mp3']});
 STATIONS.forEach((s,i)=>$('station').add(new Option(s.name,i)));
 const snd={
   ctx:null,out:null,show:null,noise:null,on:false,radio:null,list:[],idx:0,seen:0,seenAt:0,box:0,duckUntil:0,lastCrack:0,retryAt:0,

@@ -18,5 +18,5 @@
 
 ## Благодарности
 
-- Радио: Disco Magic, Classic FM, а при локальном запуске ещё и [SomaFM](https://somafm.com/christmas/). Потоки принадлежат станциям.
+- Радио: Radio Record, Новогоднее радио, Relax FM, Русское Радио, Ретро FM, а при локальном запуске ещё и [SomaFM](https://somafm.com/christmas/). Потоки принадлежат станциям.
 - Шрифты: Great Vibes, Playfair Display и DM Serif Display (лицензия SIL Open Font License).
