@@ -436,7 +436,7 @@ if(location.protocol==='file:')STATIONS.push({name:'SomaFM Christmas Lounge',url
 if(TV)STATIONS.unshift(...STATIONS.splice(1,1)); // на ТВ первой идёт станция в MP3: самый совместимый формат
 STATIONS.forEach((s,i)=>$('station').add(new Option(s.name,i)));
 const snd={
-  ctx:null,out:null,show:null,noise:null,on:false,radio:null,list:[],idx:0,seen:0,seenAt:0,box:0,duckUntil:0,lastCrack:0,retryAt:0,drops:[],
+  ctx:null,out:null,show:null,noise:null,on:false,radio:null,list:[],idx:0,seen:0,seenAt:0,box:0,duckUntil:0,lastCrack:0,retryAt:0,logAt:0,drops:[],
   init(){
     this.awake=null;if(this.ctx){this.ctx.resume();return}
     const c=this.ctx=new(window.AudioContext||window.webkitAudioContext)();c.resume();
@@ -471,10 +471,10 @@ const snd={
   /* радио с автоматическим переключением на запасные потоки */
   start(){this.init();this.on=true;const i=+$('station').value;this.list=[...STATIONS.slice(i),...STATIONS.slice(0,i)].flatMap(s=>s.urls.map(u=>({u,n:s.name})));this.idx=0;this.tune()},
   tune(){this.kill();const s=this.list[this.idx];if(!s){this.retryAt=performance.now()+45000;note('Радио недоступно, играет музыкальная шкатулка');return}
-    const a=this.radio=new Audio();a.preload='none';a.volume=0;a.src=s.u;this.seen=0;this.seenAt=performance.now();note('Подключаю радио…');
+    const a=this.radio=new Audio();a.preload='none';a.volume=0;a.src=s.u;this.seen=0;this.seenAt=performance.now();note('Подключаю радио…');log('station: '+s.n);
     for(const e of['playing','waiting','stalled','suspend','ended','error','pause'])a.addEventListener(e,()=>log(e+' rs='+a.readyState+' t='+a.currentTime.toFixed(1)));
     a.onended=()=>a===this.radio&&this.again();
-    a.onplaying=()=>{if(a!==this.radio)return;note('Играет: '+s.n);if(this.box&&phase==='count')this.stopShow()};a.onerror=()=>a===this.radio&&this.next();
+    a.onplaying=()=>{if(a!==this.radio)return;a.started=true;this.seenAt=performance.now();note('Играет: '+s.n);if(this.box&&phase==='count')this.stopShow()};a.onerror=()=>a===this.radio&&this.next();
     a.play().catch(e=>{if(a===this.radio&&e.name==='NotAllowedError'){this.stop()}})},
   /* поток оборвался: сначала переподключаемся к той же станции, после трёх обрывов за две минуты берём следующую */
   again(){const n=performance.now();this.drops=this.drops.filter(t=>n-t<120000);this.drops.push(n);log('reconnect '+this.drops.length);
@@ -487,7 +487,11 @@ const snd={
     if(lite&&this.ctx){                      // синтезатор на ТВ спит, пока не нужен: не мешает радио
       const need=!this.on||!this.radio||rem<FINAL+9;if(need!==this.awake){this.awake=need;need?this.ctx.resume():this.ctx.suspend()}}
     if(!this.on)return;const a=this.radio,now=performance.now();
-    if(a){const v=Math.round(clamp($('vol').value*duck,0,1)*50)/50;if(a.vol!==v)a.volume=a.vol=v;if(a.currentTime!==this.seen){this.seen=a.currentTime;this.seenAt=now}else if(lite?this.seen?now-this.seenAt>5000&&a.readyState<3:now-this.seenAt>20000:now-this.seenAt>(this.seen?12000:8000))this.seen?this.again():this.next()}
+    if(a){const v=Math.round(clamp($('vol').value*duck,0,1)*50)/50;if(a.vol!==v)a.volume=a.vol=v;
+      // Samsung у живого радио всегда показывает currentTime=0, поэтому «играет» судим по событию playing и readyState
+      if(a.currentTime!==this.seen||a.started&&a.readyState>=3&&(TV||!this.seen)){this.seen=a.currentTime;this.seenAt=now}
+      else if(now-this.seenAt>(a.started?12000:TV||lite?20000:8000)){log('watchdog rs='+a.readyState);a.started?this.again():this.next()}
+      if(DEBUG&&now-this.logAt>15000){this.logAt=now;log('ok rs='+a.readyState+' t='+a.currentTime.toFixed(1)+' paused='+a.paused+' vol='+a.volume)}}
     else{if(now>this.retryAt&&!quiet){this.idx=0;this.tune()}else if(!quiet&&this.live())this.musicbox()}
   },
   /* запасная мелодия Jingle Bells (народное достояние, 1857) */
